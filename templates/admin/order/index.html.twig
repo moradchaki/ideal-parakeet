@@ -11,6 +11,7 @@
             <thead>
                 <tr class="border-b border-outline-variant/20 text-on-surface-variant font-label-md text-label-md uppercase tracking-wider">
                     <th class="text-left px-6 py-4">Order</th>
+                    <th class="text-left px-6 py-4">Device</th>
                     <th class="text-left px-6 py-4">Customer</th>
                     <th class="text-left px-6 py-4">Date</th>
                     <th class="text-left px-6 py-4">Total</th>
@@ -22,6 +23,20 @@
                 {% for order in orders %}
                     <tr class="border-b border-outline-variant/10 hover:bg-surface-container-low transition-colors">
                         <td class="px-6 py-4 font-button-text text-button-text text-on-surface">{{ order.orderNumber }}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                {% for item in order.items|slice(0, 3) %}
+                                    {% if item.product and item.product.imageUrl %}
+                                        <div class="w-10 h-10 rounded-lg bg-primary-container flex items-center justify-center overflow-hidden flex-shrink-0">
+                                            <img src="{{ item.product.imageUrl }}" alt="{{ item.product.name }}" class="w-full h-full object-cover" />
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                                {% if order.items|length > 3 %}
+                                    <span class="text-[12px] text-on-surface-variant font-medium">+{{ order.items|length - 3 }}</span>
+                                {% endif %}
+                            </div>
+                        </td>
                         <td class="px-6 py-4 text-on-surface-variant">{{ order.user.fullName }}<br><span class="text-[12px]">{{ order.user.email }}</span></td>
                         <td class="px-6 py-4 text-on-surface-variant">{{ order.createdAt|date('M d, Y') }}<br><span class="text-[12px]">{{ order.createdAt|date('H:i') }}</span></td>
                         <td class="px-6 py-4 text-primary font-bold">${{ order.totalAmount|number_format(2) }}</td>
@@ -36,7 +51,7 @@
                     </tr>
                 {% else %}
                     <tr>
-                        <td colspan="6" class="px-6 py-20 text-center">
+                        <td colspan="7" class="px-6 py-20 text-center">
                             <span class="material-symbols-outlined text-5xl text-outline-variant block mb-4" data-icon="receipt_long">receipt_long</span>
                             <p class="text-on-surface-variant font-headline-lg text-headline-lg">No orders yet</p>
                         </td>

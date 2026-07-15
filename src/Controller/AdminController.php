@@ -191,4 +191,65 @@ class AdminController extends AbstractController
             'total_revenue' => $totalRevenue,
         ]);
     }
+
+    #[Route('/factures', name: 'admin_facture_index')]
+    public function factureIndex(OrderRepository $orderRepo): Response
+    {
+        $orders = $orderRepo->findBy([], ['createdAt' => 'DESC']);
+
+        $totalSubtotal = 0;
+        $totalTax = 0;
+        $totalShipping = 0;
+        $totalRevenue = 0;
+        foreach ($orders as $order) {
+            $totalSubtotal += $order->getSubtotal() ?? $order->getTotalAmount();
+            $totalTax += $order->getTaxAmount() ?? 0;
+            $totalShipping += $order->getShippingAmount() ?? 0;
+            $totalRevenue += $order->getTotalAmount();
+        }
+
+        return $this->render('admin/facture/index.html.twig', [
+            'orders' => $orders,
+            'total_subtotal' => $totalSubtotal,
+            'total_tax' => $totalTax,
+            'total_shipping' => $totalShipping,
+            'total_revenue' => $totalRevenue,
+        ]);
+    }
+
+    #[Route('/factures/{id}', name: 'admin_facture_show')]
+    public function factureShow(Order $order): Response
+    {
+        return $this->render('admin/facture/show.html.twig', [
+            'order' => $order,
+        ]);
+    }
+
+    #[Route('/payments', name: 'admin_payment_index')]
+    public function paymentIndex(OrderRepository $orderRepo): Response
+    {
+        $orders = $orderRepo->findBy([], ['createdAt' => 'DESC']);
+
+        $paid = 0;
+        $pending = 0;
+        $refunded = 0;
+        $totalAmount = 0;
+        foreach ($orders as $order) {
+            $totalAmount += $order->getTotalAmount();
+            match ($order->getStatus()->value) {
+                'delivered', 'confirmed', 'processing', 'shipped' => $paid += $order->getTotalAmount(),
+                'pending' => $pending += $order->getTotalAmount(),
+                'refunded' => $refunded += $order->getTotalAmount(),
+                default => null,
+            };
+        }
+
+        return $this->render('admin/payment/index.html.twig', [
+            'orders' => $orders,
+            'total_paid' => $paid,
+            'total_pending' => $pending,
+            'total_refunded' => $refunded,
+            'total_amount' => $totalAmount,
+        ]);
+    }
 }

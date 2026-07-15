@@ -3,7 +3,7 @@ services:
     user: '${USER_ID}:${GROUP_ID}'
     build: ./docker/php
     environment:
-      DATABASE_URL: "mysql://root:root@database:3306/stores?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
+      DATABASE_URL: "mysql://root:root@database:3306/Laptops?serverVersion=10.11.2-MariaDB&charset=utf8mb4"
     volumes:
       - .:/var/www:delegated
     depends_on:
@@ -42,7 +42,7 @@ services:
       MARIADB_DATABASE: Laptops
       MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'no'
     ports:
-      - "3307:3306"
+      - "3308:3306"
     volumes:
       - database_data:/var/lib/mysql:rw
       - ./var/mysql:/var/www/var

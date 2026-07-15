@@ -82,11 +82,25 @@
         <div class="space-y-4">
             {% for order in recent_orders %}
                 <a href="{{ path('admin_order_show', { id: order.id }) }}" class="block p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20 hover:bg-surface-container transition-all">
-                    <div class="flex items-center justify-between mb-1">
-                        <p class="font-button-text text-button-text text-on-surface">{{ order.orderNumber }}</p>
-                        <span class="text-[11px] px-2 py-0.5 rounded-full {% if order.status.value == 'pending' %}bg-amber-100 text-amber-800{% elseif order.status.value == 'completed' %}bg-green-100 text-green-800{% else %}bg-surface-container-high text-on-surface-variant{% endif %} font-medium">{{ order.status.value|capitalize }}</span>
+                    <div class="flex items-center gap-3">
+                        {% set first_item = order.items|first %}
+                        {% if first_item and first_item.product and first_item.product.imageUrl %}
+                            <div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center overflow-hidden flex-shrink-0">
+                                <img src="{{ first_item.product.imageUrl }}" alt="{{ first_item.product.name }}" class="w-full h-full object-cover" />
+                            </div>
+                        {% else %}
+                            <div class="w-12 h-12 rounded-xl bg-primary-container flex items-center justify-center flex-shrink-0">
+                                <span class="material-symbols-outlined text-primary text-[20px]" data-icon="laptop">laptop</span>
+                            </div>
+                        {% endif %}
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center justify-between mb-1">
+                                <p class="font-button-text text-button-text text-on-surface">{{ order.orderNumber }}</p>
+                                <span class="text-[11px] px-2 py-0.5 rounded-full {% if order.status.value == 'pending' %}bg-amber-100 text-amber-800{% elseif order.status.value == 'completed' %}bg-green-100 text-green-800{% else %}bg-surface-container-high text-on-surface-variant{% endif %} font-medium">{{ order.status.value|capitalize }}</span>
+                            </div>
+                            <p class="text-on-surface-variant text-[13px] truncate">{{ order.user.fullName }} &middot; ${{ order.totalAmount|number_format(2) }} &middot; {{ order.createdAt|date('M d, H:i') }}</p>
+                        </div>
                     </div>
-                    <p class="text-on-surface-variant text-[13px]">{{ order.user.fullName }} &middot; ${{ order.totalAmount|number_format(2) }} &middot; {{ order.createdAt|date('M d, H:i') }}</p>
                 </a>
             {% else %}
                 <p class="text-on-surface-variant font-body-md text-center py-8">No orders yet.</p>

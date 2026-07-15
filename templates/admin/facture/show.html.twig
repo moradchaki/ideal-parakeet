@@ -1,0 +1,95 @@
+{% extends 'admin/layout.html.twig' %}
+
+{% block title %}Invoice {{ order.orderNumber }} | Admin | LUMINA ELITE{% endblock %}
+
+{% block page_title %}Invoice {{ order.orderNumber }}{% endblock %}
+
+{% block body %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    <div class="lg:col-span-2 space-y-6">
+        <div class="p-8 rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-premium">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="font-headline-lg text-[22px] text-on-surface">Invoice Details</h2>
+                    <p class="text-on-surface-variant text-[14px] mt-1">INV-{{ order.orderNumber }}</p>
+                </div>
+                <span class="px-3 py-1 rounded-full text-[12px] font-medium {% if order.status.value == 'pending' %}bg-amber-100 text-amber-800{% elseif order.status.value == 'delivered' %}bg-green-100 text-green-800{% elseif order.status.value == 'cancelled' %}bg-red-100 text-red-800{% else %}bg-surface-container-high text-on-surface-variant{% endif %}">
+                    {{ order.status.value|capitalize }}
+                </span>
+            </div>
+
+            <div class="space-y-4">
+                {% for item in order.items %}
+                    <div class="flex items-center gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/20">
+                        <div class="w-16 h-16 rounded-xl bg-primary-container flex items-center justify-center overflow-hidden flex-shrink-0">
+                            {% if item.product and item.product.imageUrl %}
+                                <img src="{{ item.product.imageUrl }}" alt="{{ item.product.name }}" class="w-full h-full object-cover" />
+                            {% else %}
+                                <span class="material-symbols-outlined text-primary" data-icon="laptop">laptop</span>
+                            {% endif %}
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-button-text text-button-text text-on-surface truncate">{{ item.product ? item.product.name : 'Product unavailable' }}</p>
+                            <p class="text-on-surface-variant text-[13px]">Qty: {{ item.quantity }} &middot; ${{ item.unitPrice|number_format(2) }} each</p>
+                        </div>
+                        <p class="text-primary font-bold text-[16px]">${{ item.totalPrice|number_format(2) }}</p>
+                    </div>
+                {% else %}
+                    <p class="text-on-surface-variant text-center py-8">No items in this order.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="space-y-6">
+        <div class="p-6 rounded-3xl bg-surface-container-lowest border border-outline-variant/30 shadow-premium sticky top-28">
+            <h3 class="font-headline-lg text-[20px] text-on-surface mb-5">Invoice Summary</h3>
+
+            <div class="space-y-3 mb-5">
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Customer</span>
+                    <span class="text-on-surface font-medium">{{ order.user.fullName }}</span>
+                </div>
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Email</span>
+                    <span class="text-on-surface font-medium">{{ order.user.email }}</span>
+                </div>
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Date</span>
+                    <span class="text-on-surface font-medium">{{ order.createdAt|date('M d, Y H:i') }}</span>
+                </div>
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Payment</span>
+                    <span class="text-on-surface font-medium">{{ order.paymentMethod ?: 'N/A' }}</span>
+                </div>
+            </div>
+
+            <div class="border-t border-outline-variant/20 pt-4 space-y-3">
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Subtotal</span>
+                    <span class="text-on-surface">${{ (order.subtotal ?? order.totalAmount)|number_format(2) }}</span>
+                </div>
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Tax</span>
+                    <span class="text-on-surface">${{ (order.taxAmount ?? 0)|number_format(2) }}</span>
+                </div>
+                <div class="flex justify-between text-on-surface-variant font-body-md">
+                    <span>Shipping</span>
+                    <span class="text-on-surface">${{ (order.shippingAmount ?? 0)|number_format(2) }}</span>
+                </div>
+                <div class="border-t border-outline-variant/20 pt-3 flex justify-between">
+                    <span class="font-button-text text-on-surface">Total</span>
+                    <span class="font-headline-lg text-headline-lg text-primary font-bold">${{ order.totalAmount|number_format(2) }}</span>
+                </div>
+            </div>
+
+            {% if order.notes %}
+                <div class="mt-5 p-4 rounded-xl bg-surface-container-low">
+                    <p class="text-[12px] text-on-surface-variant uppercase tracking-wider mb-1">Notes</p>
+                    <p class="text-on-surface font-body-md text-[14px]">{{ order.notes }}</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

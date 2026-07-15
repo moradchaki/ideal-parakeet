@@ -127,6 +127,10 @@
 
                 <twig:SidebarLink href="{{ path('admin_transaction_index') }}" icon="receipt" label="Transactions" active="{{ app.current_route starts with 'admin_transaction' }}" />
 
+                <twig:SidebarLink href="{{ path('admin_facture_index') }}" icon="description" label="Factures" active="{{ app.current_route starts with 'admin_facture' }}" />
+
+                <twig:SidebarLink href="{{ path('admin_payment_index') }}" icon="credit_card" label="Payments" active="{{ app.current_route starts with 'admin_payment' }}" />
+
                 {% set order_stats_data = order_stats() %}
             </nav>
         </aside>
