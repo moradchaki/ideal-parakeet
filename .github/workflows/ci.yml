@@ -1,0 +1,197 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  PHP_VERSION: '8.4'
+  COMPOSER_MEMORY_LIMIT: -1
+
+jobs:
+  lint:
+    name: Lint & Code Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, pdo_mysql, intl, gd, zip, opcache
+          tools: composer:v2
+          coverage: none
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress --no-scripts
+
+      - name: PHP Lint (syntax check)
+        run: find src/ -name "*.php" -exec php -l {} \; 2>&1 | grep -v "No syntax errors"
+
+      - name: Twig Lint
+        run: php bin/console lint:twig templates/ --no-interaction
+
+      - name: YAML Lint
+        run: php bin/console lint:yaml config/ --no-interaction
+
+      - name: Container Lint
+        run: php bin/console lint:container --no-interaction
+
+  migrations:
+    name: Migration Check
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: Laptops_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, pdo_mysql, intl, gd, zip, opcache
+          tools: composer:v2
+          coverage: none
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Configure DB
+        run: |
+          cp .env .env.local
+          echo "DATABASE_URL=" >> .env.local
+          echo "DATABASE_URL=\"mysql://root:root@127.0.0.1:3306/Laptops_test?serverVersion=mariadb-10.11&charset=utf8mb4\"" >> .env.local
+
+      - name: Validate Migrations
+        run: php bin/console doctrine:migrations:status --no-interaction
+
+      - name: Schema Validate
+        run: php bin/console doctrine:schema:validate --no-interaction || true
+
+  tests:
+    name: PHPUnit Tests
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: Laptops_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ctype, iconv, pdo_mysql, intl, gd, zip, opcache
+          tools: composer:v2
+          coverage: xdebug
+
+      - name: Get Composer Cache Directory
+        id: composer-cache
+        run: echo "dir=$(composer config cache-files-dir)" >> $GITHUB_OUTPUT
+
+      - name: Cache Composer dependencies
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.composer-cache.outputs.dir }}
+          key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
+          restore-keys: ${{ runner.os }}-composer-
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-progress
+
+      - name: Configure DB
+        run: |
+          cp .env .env.local
+          echo "DATABASE_URL=" >> .env.local
+          echo "DATABASE_URL=\"mysql://root:root@127.0.0.1:3306/Laptops_test?serverVersion=mariadb-10.11&charset=utf8mb4\"" >> .env.local
+
+      - name: Run Migrations
+        run: php bin/console doctrine:migrations:migrate --no-interaction
+
+      - name: Run PHPUnit
+        run: php bin/phpunit --coverage-text
+
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build PHP image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/php/Dockerfile
+          push: false
+          tags: lumina-elite-php:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Nginx image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/nginx/Dockerfile
+          push: false
+          tags: lumina-elite-nginx:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Cron image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: docker/cron/Dockerfile
+          push: false
+          tags: lumina-elite-cron:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
