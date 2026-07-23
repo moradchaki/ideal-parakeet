@@ -26,7 +26,7 @@ services:
   nginx:
     build: ./docker/nginx
     ports:
-      - "8000:80"
+      - "8080:80"
     volumes:
       - ./public:/var/www/public:delegated
     depends_on:

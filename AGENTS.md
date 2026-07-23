@@ -11,11 +11,11 @@
 ## Quick start
 
 ```bash
-docker compose up -d                         # php, cron, nginx :8000, MariaDB :3307, Adminer :8082, Mailpit :8025
+docker compose up -d                         # php, cron, nginx :8001, MariaDB :3307, Adminer :8082, Mailpit :8025
 symfony console d:m:m --no-interaction       # run pending migrations
 symfony console doctrine:fixtures:load       # seed data
 symfony console asset-map:compile            # build frontend assets
-symfony serve                                 # dev server (or nginx on :8000)
+symfony serve                                 # dev server (or nginx on :8001)
 ```
 
 ## Key commands
